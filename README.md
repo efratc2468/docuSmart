@@ -30,3 +30,11 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## Local OCR assets
+
+The development and production build hooks copy the Tesseract worker, LSTM WASM
+variants, and Hebrew/English trained data from installed npm packages into
+`public/ocr-assets`. OCR therefore uses same-origin assets instead of requesting
+the worker, engine, or language models from a CDN. The generated asset directory
+is ignored by Git and is recreated by `npm run dev` and `npm run build`.

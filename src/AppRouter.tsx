@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import Dashboard from './App'
-import { useAuth } from './auth/AuthContext'
+import { useAuth } from './auth/useAuth'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 
 function LoadingScreen() {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-slate-50" dir="rtl">
-      <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm font-bold text-slate-600 shadow-sm">
-        <span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
+      <div role="status" aria-live="polite" aria-busy="true" className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm font-bold text-slate-600 shadow-sm">
+        <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
         בודקים את ההתחברות...
       </div>
     </div>
