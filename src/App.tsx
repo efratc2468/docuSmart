@@ -26,6 +26,8 @@ import {
 import { filterDocuments } from './lib/document-search'
 import { getExtractableDocumentType } from './lib/extraction'
 import type { ExtractionProgress } from './lib/extraction-routing'
+import { calculateStorageUsage, formatStorageUsage } from './lib/storage-usage'
+import { useThemePreference } from './theme/ThemeContext'
 
 type IconName =
   | 'home'
@@ -188,11 +190,19 @@ function Sidebar({
   onClose,
   activePage,
   onNavigate,
+  storageBytes,
+  storageHasUnknownSizes,
+  storageLoading,
+  storageReady,
 }: {
   open: boolean
   onClose: () => void
   activePage: DashboardPage
   onNavigate: (page: 'home' | 'categories' | 'settings') => void
+  storageBytes: number
+  storageHasUnknownSizes: boolean
+  storageLoading: boolean
+  storageReady: boolean
 }) {
   const sidebarRef = useRef<HTMLElement>(null)
   const [desktopLayout, setDesktopLayout] = useState(false)
@@ -326,10 +336,19 @@ function Sidebar({
             <Icon name="sparkles" className="h-5 w-5" />
             <span className="text-sm font-bold">שטח אחסון</span>
           </div>
-          <p className="mt-2 text-xs text-slate-500">2.4 GB מתוך 10 GB בשימוש</p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-indigo-100">
-            <div className="h-full w-[24%] rounded-full bg-indigo-600" />
-          </div>
+          <p className="mt-2 text-xs text-slate-500" aria-live="polite">
+            {storageLoading
+              ? 'טוען נתוני אחסון...'
+              : !storageReady
+                ? 'לא ניתן לטעון נתוני אחסון.'
+                : formatStorageUsage({
+                    totalBytes: storageBytes,
+                    hasUnknownSizes: storageHasUnknownSizes,
+                  })}
+          </p>
+          {storageReady && !storageLoading && storageHasUnknownSizes && (
+            <p className="mt-1 text-xs text-slate-500">קיימים מסמכים שגודלם אינו ידוע.</p>
+          )}
         </div>
       </aside>
     </>
@@ -690,7 +709,10 @@ function Dashboard() {
   const [selectedDocumentType, setSelectedDocumentType] = useState('')
   const [selectedYear, setSelectedYear] = useState('')
   const { user, signOut } = useAuth()
+  const { theme, setTheme } = useThemePreference()
   const [documents, setDocuments] = useState<UploadedDocument[]>([])
+  const [documentsUserId, setDocumentsUserId] = useState<string | undefined>()
+  const [documentsLoadErrorUserId, setDocumentsLoadErrorUserId] = useState<string | undefined>()
   const [documentsLoading, setDocumentsLoading] = useState(true)
   const [documentError, setDocumentError] = useState('')
   const [categoryState, dispatchCategoryState] = useReducer(categoryStateReducer, {
@@ -730,6 +752,11 @@ function Dashboard() {
   const uploadDialogRef = useRef<HTMLDivElement>(null)
   const textDialogRef = useRef<HTMLDivElement>(null)
   const userId = user?.id
+  const currentUserDocuments = userId && documentsUserId === userId ? documents : []
+  const storageUsage = calculateStorageUsage(currentUserDocuments)
+  const storageLoading = documentsLoading || Boolean(
+    userId && documentsUserId !== userId && documentsLoadErrorUserId !== userId,
+  )
   const categoryRequestIdRef = useRef(0)
   const currentUserCategories = userId && categoryState.userId === userId ? categoryState.categories : []
   const categoriesLoaded = Boolean(userId && categoryState.userId === userId)
@@ -814,7 +841,10 @@ function Dashboard() {
     try {
       const userDocuments = await fetchUserDocuments(user.id)
       setDocuments(userDocuments)
+      setDocumentsUserId(user.id)
+      setDocumentsLoadErrorUserId(undefined)
     } catch (error) {
+      setDocumentsLoadErrorUserId(user.id)
       setDocumentError(error instanceof Error ? error.message : 'טעינת המסמכים נכשלה.')
     } finally {
       setDocumentsLoading(false)
@@ -1132,18 +1162,21 @@ function Dashboard() {
   }, [userId, refreshCategories])
 
   useEffect(() => {
-    if (!userId) {
-      return
-    }
+    if (!userId) return
 
     let active = true
 
     void fetchUserDocuments(userId)
       .then((userDocuments) => {
-        if (active) setDocuments(userDocuments)
+        if (active) {
+          setDocuments(userDocuments)
+          setDocumentsUserId(userId)
+          setDocumentsLoadErrorUserId(undefined)
+        }
       })
       .catch((error) => {
         if (active) {
+          setDocumentsLoadErrorUserId(userId)
           setDocumentError(error instanceof Error ? error.message : 'טעינת המסמכים נכשלה.')
         }
       })
@@ -1342,12 +1375,16 @@ function Dashboard() {
   }
 
   return (
-    <div id="page-top" className="min-h-dvh bg-slate-50" dir="rtl">
+    <div id="page-top" className="min-h-dvh bg-slate-50 dark:bg-slate-950" dir="rtl">
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         activePage={activePage}
         onNavigate={(page) => setActivePage(page)}
+        storageBytes={storageUsage.totalBytes}
+        storageHasUnknownSizes={storageUsage.hasUnknownSizes}
+        storageLoading={storageLoading}
+        storageReady={Boolean(userId && documentsUserId === userId)}
       />
 
       <div className="lg:mr-64">
@@ -1551,6 +1588,38 @@ function Dashboard() {
                   <Icon name="chevron" className="h-4 w-4 rotate-180" />
                   חזרה לדף הבית
                 </button>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">
+                <fieldset>
+                  <legend className="text-base font-bold text-slate-900">מראה האפליקציה</legend>
+                  <p className="mt-1 text-sm text-slate-500">בחרו בין מצב בהיר למצב כהה.</p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {([
+                      { value: 'light', label: 'בהיר' },
+                      { value: 'dark', label: 'כהה' },
+                    ] as const).map((option) => (
+                      <label
+                        key={option.value}
+                        className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${
+                          theme === option.value
+                            ? 'border-indigo-500 bg-indigo-50/70 text-indigo-700'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="appearance"
+                          value={option.value}
+                          checked={theme === option.value}
+                          onChange={() => setTheme(option.value)}
+                          className="h-4 w-4 accent-indigo-600"
+                        />
+                        {option.label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
               </div>
 
               <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">

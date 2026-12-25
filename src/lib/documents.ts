@@ -11,7 +11,7 @@ export interface UploadedDocument extends SearchableDocument {
   user_id: string
   file_name: string
   file_type: string
-  file_size: number
+  file_size: number | null
   storage_path: string
   created_at: string
   document_type: string | null
@@ -57,7 +57,8 @@ export function validateDocumentFile(file: File): string | null {
   return null
 }
 
-export function formatFileSize(bytes: number): string {
+export function formatFileSize(bytes: number | null): string {
+  if (bytes === null) return 'גודל לא ידוע'
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -85,7 +86,7 @@ export async function fetchUserDocuments(userId: string): Promise<UploadedDocume
     user_id: document.user_id,
     file_name: document.file_name ?? 'מסמך ללא שם',
     file_type: document.file_type ?? 'application/octet-stream',
-    file_size: document.file_size ?? 0,
+    file_size: document.file_size,
     storage_path: document.storage_path ?? '',
     created_at: document.created_at,
     document_type: document.document_type,
@@ -144,7 +145,7 @@ export async function uploadDocument(userId: string, file: File): Promise<Upload
     user_id: data.user_id,
     file_name: data.file_name ?? file.name,
     file_type: data.file_type ?? file.type,
-    file_size: data.file_size ?? file.size,
+    file_size: data.file_size,
     storage_path: data.storage_path ?? storagePath,
     created_at: data.created_at,
     document_type: null,
@@ -226,7 +227,7 @@ export async function processDocument(
       user_id: data.user_id,
       file_name: data.file_name ?? 'מסמך ללא שם',
       file_type: data.file_type ?? 'application/octet-stream',
-      file_size: data.file_size ?? 0,
+      file_size: data.file_size,
       storage_path: data.storage_path ?? '',
       created_at: data.created_at,
       document_type: data.document_type,

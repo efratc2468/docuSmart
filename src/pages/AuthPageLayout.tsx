@@ -10,7 +10,7 @@ export default function AuthPageLayout({
   children: ReactNode
 }) {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 py-8" dir="rtl">
+    <main className="flex min-h-dvh items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-8" dir="rtl">
       <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8">
         <div className="mb-7 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-200">

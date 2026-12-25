@@ -6,7 +6,7 @@ import RegisterPage from './pages/RegisterPage'
 
 function LoadingScreen() {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-slate-50" dir="rtl">
+    <div className="flex min-h-dvh items-center justify-center bg-slate-50 dark:bg-slate-950" dir="rtl">
       <div role="status" aria-live="polite" aria-busy="true" className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm font-bold text-slate-600 shadow-sm">
         <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
         בודקים את ההתחברות...
